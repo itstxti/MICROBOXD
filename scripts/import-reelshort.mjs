@@ -3,11 +3,14 @@
 //   2. F12 > Consola, pega este archivo entero y pulsa Enter.
 //   3. La primera vez deja TEST = true y revisa el JSON. Si está bien, pon TEST = false.
 // Cada página trae título, sinopsis, episodios y portada en sus datos, así que no abre ninguna ficha.
-// Si lo ejecutas en la página de una etiqueta (/tags/story-beats/flash-marriage-movies-…), esa etiqueta se guarda como trope.
+// LOS TROPES (etiquetas "Story Beats") NO vienen en el listado general: hay que recorrer primero cada etiqueta. Son DOS PASADAS:
+//   1) MODE = "tags"   (una vez, ~49 etiquetas, tarda un buen rato; se puede parar y seguir donde lo dejó)
+//   2) MODE = "series" (como antes; cada serie sale con sus tropes). Si no hiciste la pasada 1, salen sin tropes.
 // Parar: window.__stop = true          Volver a bajar lo de esta sesión: window.__redescargar()
 // Olvidar lo ya recogido: localStorage.removeItem("rs_seen")
 (async () => {
-  const TEST = true;            // true: solo 3 series, no recuerda nada
+  const MODE = "tags";          // "tags": pasada 1 (recoge las etiquetas de cada serie) · "series": pasada 2 (genera los JSON)
+  const TEST = true;            // true: tags -> solo 2 etiquetas x 2 páginas · series -> solo 3 series; no recuerda nada
   const START = 1, END = 60;    // rango de páginas (si END supera el total, se recorta solo). 567 páginas en total
   const CHUNK = 10;             // cada cuántas páginas se descarga un archivo (10 págs = 100 series)
   const PAUSE = 800;            // ms de pausa entre páginas
@@ -50,6 +53,7 @@
   // ── datos del listado: Next.js los trae en __NEXT_DATA__ (pageProps.tagBooks.books, 10 por página) ──
   const pageProps = (doc) => { try { return JSON.parse(doc.getElementById("__NEXT_DATA__").textContent).props.pageProps || null; } catch { return null; } };
   const slug = (t, id) => clean(t).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + id; // "Son in Law's Revenge" -> son-in-law-s-revenge-<id>
+  let TAGMAP = {}; // book_id -> [etiquetas], lo rellena la pasada "tags"
   const parseList = (doc) => {
     const pp = pageProps(doc), tb = pp && pp.tagBooks;
     if (!tb || !Array.isArray(tb.books)) return { cards: [], pp };
@@ -65,7 +69,7 @@
       title: clean(b.book_title),
       eps: +b.chapter_count || 0,
       syn: clean(String(b.special_desc || "").replace(/<[^>]+>/g, " ")),
-      tags: tag ? [tag] : [],
+      tags: uniq([...(tag ? [tag] : []), ...(TAGMAP[b.book_id] || [])]),
       poster: String(b.book_pic || "").split("#")[0],
     }));
     return { cards, pp };
@@ -136,7 +140,61 @@
     return { source: "reelshort", source_id: c.id, url: c.url, title: c.title.slice(0, 160), app: APP, episodes: Math.min(c.eps, 2000), tropes: c.tags.slice(0, 20), synopsis: c.syn.slice(0, 2000), cover: "", cover_url: c.poster };
   };
 
+  // ── pasada 1: etiquetas. Cada etiqueta es un listado de /tags/story-beats/<etiqueta>-movies-<id>; el mapa id->etiquetas se guarda en localStorage ──
+  const tagsPhase = async () => {
+    const pp0 = pageProps(document);
+    const list = (pp0 && pp0.tags && pp0.tags["1022"]) || [];
+    if (!list.length) { stopReason = "no encuentro la lista de etiquetas (abre https://www.reelshort.com/tags/story-beats)"; return; }
+    const hrefs = new Map();
+    for (const a of document.querySelectorAll('a[href*="/tags/story-beats/"]')) {
+      const m = (a.getAttribute("href") || "").match(/\/tags\/story-beats\/([^/?#]+-movies-([0-9a-f]{24}))\/?$/);
+      if (m) hrefs.set(m[2], m[1]);
+    }
+    let map = {}, cur = { ti: 0, p: 1 };
+    if (!TEST) { try { map = JSON.parse(localStorage.getItem("rs_tagmap") || "{}"); cur = JSON.parse(localStorage.getItem("rs_tagcur") || "null") || cur; } catch {} }
+    const persist = () => { try { localStorage.setItem("rs_tagmap", JSON.stringify(map)); localStorage.setItem("rs_tagcur", JSON.stringify(cur)); } catch { log("AVISO: no puedo guardar en localStorage; si paras, se pierde el progreso."); } };
+    const n0 = Object.keys(map).length;
+    log(`Etiquetas: ${list.length} · series ya etiquetadas: ${n0}${cur.ti || cur.p > 1 ? ` · sigo en etiqueta ${cur.ti + 1}, página ${cur.p}` : ""}`);
+    const tagsToDo = TEST ? list.slice(0, 2) : list;
+    let pages = 0;
+    for (; cur.ti < tagsToDo.length && !halted(); cur.ti++, cur.p = 1) {
+      const t = tagsToDo[cur.ti];
+      const path = "/tags/story-beats/" + (hrefs.get(t.id) || `${slug(t.text, "movies").replace(/-movies$/, "")}-movies-${t.id}`.replace(/^-/, ""));
+      let last = Infinity;
+      for (; cur.p <= last && !halted(); cur.p++) {
+        if (TEST && cur.p > 2) break;
+        let doc;
+        try { doc = await getDoc(location.origin + path + (cur.p > 1 ? "/" + cur.p : "")); }
+        catch (e) {
+          if (e instanceof Blocked) { stopReason = `el servidor bloquea (${e.message}). Espera un rato; al volver a pasar el script sigue donde se quedó`; break; }
+          log(`Etiqueta «${t.text}» pág ${cur.p}: error ${e.message}`);
+          if (++pageErrStreak >= MAX_FAILS) { stopReason = `${MAX_FAILS} páginas fallidas seguidas (al volver a pasar el script sigue donde se quedó)`; break; }
+          cur.p--; await sleep(3000); continue; // reintenta la misma página
+        }
+        pageErrStreak = 0;
+        const pp = pageProps(doc), books = pp && pp.tagBooks && pp.tagBooks.books;
+        if (!Array.isArray(books)) { stopReason = `la página ${cur.p} de «${t.text}» no trae datos (¿captcha o cambio de HTML?): ${clean(doc.title)}`; break; }
+        last = +pp.totalPage || +(pp.tagBooks.total_items ? Math.ceil(pp.tagBooks.total_items / (pp.tagBooks.page_size || 10)) : 1) || 1;
+        for (const b of books) { const id = b.book_id; if (id) map[id] = [...new Set([...(map[id] || []), t.text])]; }
+        pages++;
+        if (pages % 5 === 0) persist();
+        if (cur.p === 1) log(`«${t.text}» (${cur.ti + 1}/${list.length}): ${last} páginas · ${Object.keys(map).length} series etiquetadas`);
+        else if (cur.p % 20 === 0) log(`   «${t.text}» pág ${cur.p}/${last} · ${Object.keys(map).length} series etiquetadas`);
+        await sleep(PAUSE);
+      }
+      if (halted()) break;
+    }
+    if (!stopReason && !window.__stop) { cur = { ti: TEST ? 0 : list.length, p: 1 }; }
+    if (!TEST) persist();
+    const total = Object.keys(map).length;
+    log(`${TEST ? "PRUEBA " : ""}Etiquetas guardadas para ${total} series${halted() ? " (INCOMPLETO: vuelve a pasar el script para continuar)" : cur.ti >= list.length ? ". Pasada 1 completa: pon MODE = \"series\"" : ""}.`);
+    if (TEST) console.log(Object.entries(map).slice(0, 5));
+  };
+
   try {
+    if (MODE === "tags") { await tagsPhase(); } else {
+    if (!TEST) try { TAGMAP = JSON.parse(localStorage.getItem("rs_tagmap") || "{}") || {}; } catch {}
+    log(`Etiquetas conocidas: ${Object.keys(TAGMAP).length} series${Object.keys(TAGMAP).length ? "" : " (sin pasada 1 los tropes saldrán vacíos)"}`);
     if (!TEST) {
       const pending = load("rs_pending");
       if (pending.length) {
@@ -198,12 +256,15 @@
       if (p - chunkFirst + 1 >= CHUNK) flush(p);
       await sleep(PAUSE);
     }
+    }
   } catch (e) {
     stopReason = "error inesperado: " + (e?.message || e);
     console.error(e);
   } finally {
     if (stopReason) log("PARO: " + stopReason);
-    if (TEST) {
+    if (MODE === "tags") {
+      // la pasada de etiquetas no genera archivos
+    } else if (TEST) {
       if (all.length) { download(all, "reelshort-test.json"); console.table(all.map((x) => ({ titulo: x.title, episodios: x.episodes, tropes: x.tropes.join(", "), sinopsis: x.synopsis.slice(0, 60), portada: x.cover_url }))); }
       log(`PRUEBA terminada: ${all.length} correctas, ${failed.length} fallidas. Si reelshort-test.json está bien, pon TEST = false.`);
     } else {
