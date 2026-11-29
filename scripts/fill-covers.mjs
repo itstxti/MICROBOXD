@@ -32,7 +32,16 @@ for (const file of files) {
   const outPath = join(OUT_DIR, file);
   console.log(`\n=== ${file} ===`);
 
+  // Resume: if a previous run already wrote con-cover/<file>, keep the covers it got.
   const items = JSON.parse(readFileSync(inPath, "utf8"));
+  if (existsSync(outPath)) {
+    try {
+      const prev = new Map(JSON.parse(readFileSync(outPath, "utf8")).filter((x) => x.cover).map((x) => [x.source_id || x.url || x.title, x.cover]));
+      let n = 0;
+      for (const it of items) { const c = prev.get(it.source_id || it.url || it.title); if (!it.cover && c) { it.cover = c; it.cover_url = ""; n++; } }
+      if (n) console.log(`Reanudando: ${n} portadas ya descargadas en una ejecución anterior.`);
+    } catch {}
+  }
   let ok = 0, skipped = 0;
   const failed = [];
 
@@ -41,9 +50,18 @@ for (const file of files) {
     if (!it.cover_url) { failed.push(it.title + " (sin cover_url)"); continue; }
     try {
       const origin = new URL(it.url || it.cover_url).origin;
-      const r = await fetch(it.cover_url, { headers: { "user-agent": UA, accept: "image/webp,image/jpeg,image/png,image/*;q=0.1", referer: origin + "/" } }); // CAMBIO: accept
+      // 403/429 = the image server is throttling us: wait and retry (30 s, 60 s, 120 s) instead of giving up on everything.
+      let r;
+      for (let a = 0; a < 4; a++) {
+        r = await fetch(it.cover_url, { headers: { "user-agent": UA, accept: "image/webp,image/jpeg,image/png,image/*;q=0.1", referer: origin + "/" } });
+        if (r.status !== 403 && r.status !== 429) break;
+        if (a === 3) break;
+        const w = 30 * 2 ** a;
+        console.log(`  ${r.status} del servidor de imágenes, espero ${w} s y reintento…`);
+        await new Promise((res) => setTimeout(res, w * 1000));
+      }
       if (r.status === 403 || r.status === 429) {
-        console.log(`El servidor de imágenes respondió ${r.status}. Paro aquí y guardo lo conseguido.`);
+        console.log(`El servidor sigue respondiendo ${r.status}. Paro aquí y guardo lo conseguido; vuelve a ejecutar más tarde y continuará donde se quedó.`);
         stop = true;
         break;
       }

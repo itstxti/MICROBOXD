@@ -17,6 +17,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The app auto-u
 - Mobile Home community section; welcome message links to your profile; theme and platform chips on search results are clickable.
 
 ### Changed
+- `scripts/fill-covers.mjs` no longer gives up on the first 403/429 from the image server: it waits and retries, and a re-run resumes from the covers already saved in `con-cover` instead of starting over.
 - The series catalogue is cached on the device (IndexedDB): after the first download, starting the app only requests the series added or changed since last time. A full download is redone weekly, or whenever the counts disagree (e.g. a series was deleted).
 - Grids and lists use 300 px cover thumbnails (about a quarter of the size of the full cover) and fall back to the full cover when a thumbnail does not exist yet. New covers get their thumbnail when they are uploaded; `scripts/backfill-thumbs.mjs` (run once in the app console) creates the missing ones for existing series.
 - Faster start with a big catalogue: the series list no longer downloads synopsis and cast for every series; they load when you open a series (or its edit form).
