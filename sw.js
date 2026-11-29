@@ -1,7 +1,7 @@
-const V = "mbx-v112";
+const V = "mbx-v113";
 const IMG = "mbx-img";
 const CDN = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js";
-const SHELL = ["/", "/css/app.css?b=1795911853", "/js/theme.js?b=1795911853", "/js/i18n.js?b=1795911853", "/js/core.js?b=1795911853", "/js/desktop.js?b=1795911853", "/js/shell.js?b=1795911853", "/js/filters.js?b=1795911853", "/js/settings.js?b=1795911853", "/js/detail.js?b=1795911853", "/js/log.js?b=1795911853", "/js/diary.js?b=1795911853", "/js/lists.js?b=1795911853", "/js/config.js?b=1795911853", "/js/data.js?b=1795911853", "/js/gestures.js?b=1795911853", "/js/reviews.js?b=1795911853", "/js/people.js?b=1795911853", "/js/form.js?b=1795911853", "/js/crop.js?b=1795911853", "/js/nav.js?b=1795911853", "/js/runtime.js?b=1795911853", "/js/anim-tabs.js?b=1795911853", "/js/anim-extra.js?b=1795911853", "/manifest.json", "/icons/icon-192.png", "/icons/icon-512.png"];
+const SHELL = ["/", "/css/app.css?b=1795912124", "/js/theme.js?b=1795912124", "/js/i18n.js?b=1795912124", "/js/core.js?b=1795912124", "/js/desktop.js?b=1795912124", "/js/shell.js?b=1795912124", "/js/filters.js?b=1795912124", "/js/settings.js?b=1795912124", "/js/detail.js?b=1795912124", "/js/log.js?b=1795912124", "/js/diary.js?b=1795912124", "/js/lists.js?b=1795912124", "/js/config.js?b=1795912124", "/js/data.js?b=1795912124", "/js/gestures.js?b=1795912124", "/js/reviews.js?b=1795912124", "/js/people.js?b=1795912124", "/js/form.js?b=1795912124", "/js/crop.js?b=1795912124", "/js/nav.js?b=1795912124", "/js/runtime.js?b=1795912124", "/js/anim-tabs.js?b=1795912124", "/js/anim-extra.js?b=1795912124", "/manifest.json", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(

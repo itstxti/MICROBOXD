@@ -7,7 +7,11 @@ const stIn=r=>r.status==="none"?"":r.status;
 const iState=i=>JSON.stringify([i.status||"",i.watched||0,i.rating||0,!!i.liked,!!i.wl]);
 const cvr=p=>p?sb.storage.from("covers").getPublicUrl(p).data.publicUrl:"";
 const SLITE="id,title,app,tropes,episodes,duration_minutes,cover_path,created_by,created_at"; // catalogue without synopsis/cast; loaded on demand (ensureFull)
-const mapS=r=>{const i={id:idOf(r.id),sid:r.id,title:r.title,app:r.app==="Otra"?"Desconocido":r.app,syn:r.synopsis||"",tropes:r.tropes||[],castTxt:r.cast_text||"",cast:(r.cast_members||[]).map(c=>({a:c.name,p:c.role||"",ph:cvr(c.photo),pp:c.photo||""})),eps:r.episodes,epm:r.duration_minutes?+r.duration_minutes:null,cp:r.cover_path||"",created_by:r.created_by,cover:cvr(r.cover_path),watched:0,rating:0,review:"",status:"",liked:false,added:Date.parse(r.created_at)};if(r.synopsis===undefined)i._lite=true;i._b=iState(i);return i};
+// Grid thumbnail of a cover: same folder, "t/" subfolder, same name (uid/x.jpg -> uid/t/x.jpg). May not exist yet: poster() falls back to the full cover.
+const thumbOf=p=>{const k=p.lastIndexOf("/");return p.slice(0,k)+"/t"+p.slice(k)};
+async function mkThumb(bl,w=300){const b=await createImageBitmap(bl),h=Math.round(b.height*w/b.width),c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(b,0,0,w,h);if(b.close)b.close();
+  return new Promise((ok,no)=>c.toBlob(x=>x?ok(x):no(new Error("thumb")),"image/jpeg",.78))}
+const mapS=r=>{const i={id:idOf(r.id),sid:r.id,title:r.title,app:r.app==="Otra"?"Desconocido":r.app,syn:r.synopsis||"",tropes:r.tropes||[],castTxt:r.cast_text||"",cast:(r.cast_members||[]).map(c=>({a:c.name,p:c.role||"",ph:cvr(c.photo),pp:c.photo||""})),eps:r.episodes,epm:r.duration_minutes?+r.duration_minutes:null,cp:r.cover_path||"",created_by:r.created_by,cover:cvr(r.cover_path),thumb:r.cover_path?cvr(thumbOf(r.cover_path)):"",watched:0,rating:0,review:"",status:"",liked:false,added:Date.parse(r.created_at)};if(r.synopsis===undefined)i._lite=true;i._b=iState(i);return i};
 function ensureFull(i){if(!i||!i._lite||!sb||!i.sid)return Promise.resolve();if(i._ld)return i._ld;
   return i._ld=(async()=>{try{const{data,error}=await sb.from("series").select("synopsis,cast_text,cast_members").eq("id",i.sid).single();if(error||!data)return;
     i.syn=data.synopsis||"";i.castTxt=data.cast_text||"";i.cast=(data.cast_members||[]).map(c=>({a:c.name,p:c.role||"",ph:cvr(c.photo),pp:c.photo||""}));delete i._lite;if(curDet===i.id&&$("det").classList.contains("open"))show(i.id,true)}catch(e){console.error(e)}finally{delete i._ld}})()}
@@ -51,7 +55,8 @@ async function pull(){
   sb.from("follows").select("*",{count:"exact",head:true}).eq("followee_id",U.id).eq("status","pending").then(r=>{if(!r.error){REQN=r.count||0;if(typeof nbDot==="function")nbDot()}});
   if(items.length){const r=await sb.from("series_stats").select("*").in("series_id",items.map(i=>i.sid));if(!r.error)r.data.forEach(applyStat)}
 }
-async function up(i,uid){if(!i.cover||!i.cover.startsWith("data:"))return;const bl=await (await fetch(i.cover)).blob(),path=uid+"/"+i.sid+(i.cp?"-"+Date.now().toString(36):"")+".jpg";await ck(sb.storage.from("covers").upload(path,bl,{upsert:true,contentType:"image/jpeg",cacheControl:"31536000"}));i.cp=path;i.cover=cvr(path)}
+async function up(i,uid){if(!i.cover||!i.cover.startsWith("data:"))return;const bl=await (await fetch(i.cover)).blob(),path=uid+"/"+i.sid+(i.cp?"-"+Date.now().toString(36):"")+".jpg";await ck(sb.storage.from("covers").upload(path,bl,{upsert:true,contentType:"image/jpeg",cacheControl:"31536000"}));i.cp=path;i.cover=cvr(path);i.thumb="";
+  try{const tp=thumbOf(path);await ck(sb.storage.from("covers").upload(tp,await mkThumb(bl),{upsert:true,contentType:"image/jpeg",cacheControl:"31536000"}));i.thumb=cvr(tp)}catch(e){console.warn("thumbnail not saved",e)}}
 async function upCast(i,uid){for(let k=0;k<(i.cast||[]).length;k++){const c=i.cast[k];if(!c.ph||!c.ph.startsWith("data:"))continue;const bl=await (await fetch(c.ph)).blob(),path=uid+"/"+i.sid+"/c"+k+"-"+Math.random().toString(36).slice(2,7)+".jpg";await ck(sb.storage.from("covers").upload(path,bl,{upsert:true,contentType:"image/jpeg",cacheControl:"31536000"}));c.pp=path;c.ph=cvr(path)}}
 async function push(){
   if(!U)return;if(pushing){return}pushing=true;dirty=false;const uid=U.id;
@@ -62,7 +67,7 @@ async function push(){
     try{await upCast(i,uid)}catch(e){console.error(e);(i.cast||[]).forEach(c=>{if(c.ph&&c.ph.startsWith("data:")){c.ph="";c.pp=""}});toast("No se pudieron subir algunas fotos")}
     const r=await ck(sb.from("series").update({title:i.title,app:i.app,synopsis:i.syn||"",tropes:i.tropes||[],cast_text:i.castTxt||"",cast_members:(i.cast||[]).map(c=>({name:c.a,role:c.p||"",photo:c.pp||null})),episodes:i.eps,duration_minutes:i.epm||null,cover_path:i.cp||null}).eq("id",i.sid).select("id"));
     pendU=pendU.filter(x=>x!==i);if(!r.data||!r.data.length)throw new Error("No tienes permiso para editar esta serie");
-    if(oc&&oc!==i.cp)try{await sb.storage.from("covers").remove([oc])}catch(e){}}
+    if(oc&&oc!==i.cp)try{await sb.storage.from("covers").remove([oc,thumbOf(oc)])}catch(e){}}
    const rows=[];for(const i of items){const st=iState(i);if(!shadow[i.id]||shadow[i.id].st!==st)rows.push({i,st,row:{user_id:uid,series_id:i.sid,status:i.status||(i.rating?"done":(i.liked?"none":"want")),watched_eps:i.watched||0,rating:i.rating||null,liked:!!i.liked,...(WLOK?{watchlist:inWl(i)}:{})}})}
    if(rows.length){await upUS(rows.map(r=>r.row));rows.forEach(r=>{shadow[r.i.id]={st:r.st,sid:r.i.sid};statAt[r.i.sid]=0});if(curDet&&$("det").classList.contains("open")){const c=get(curDet);if(c)loadStat(c)}}
    const gone=Object.keys(shadow).filter(k=>!items.some(i=>String(i.id)===k));
