@@ -29,6 +29,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The app auto-u
 - Member profiles no longer repeat the reviews list below the Reviews row.
 
 ### Fixed
+- Importing many series no longer loses most of them on reload: new series are now saved to the cloud in batches (covers uploaded in parallel, one insert per 25), a single bad row no longer blocks the rest, the import dialog shows "Saving to the cloud… n / total" until everything is stored, and the browser warns before closing while series are still unsaved.
 - Desktop: with a series page open, going to Profile (or Explore, Activity…) from the top bar did nothing, because the browser history re-opened the series from its `#/s/…` link. Opening a series no longer rewrites the previous history entry.
 - Desktop: the top bar now has an "Explore" link. Before, the Explore page (browse by app, theme, popular…) could only be reached by searching for something and clearing the search box.
 - Covers that fail to download (slow or flaky connection) are retried twice and then replaced by the title card instead of staying as a blank card.
