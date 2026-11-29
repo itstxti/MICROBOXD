@@ -137,16 +137,18 @@ async function setPriv(k,v){const col={vis:"visibility",cs:"count_in_stats",dsc:
 // Import series from one or more JSON files (see scripts/import-dramabox.mjs): read with progress, review, tick, add.
 let IMP=[],IMPF=[],IMPT=0;
 const impKey=t=>String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+// A series counts as already imported when title AND app match: the same title can exist on several apps (or be a different series).
+const impSk=(t,a)=>impKey(t)+"|"+impKey(a);
 const impYield=()=>new Promise(r=>setTimeout(r,0));
 function impPick(){const f=document.createElement("input");f.type="file";f.accept="application/json,.json";f.multiple=true;
   f.onchange=()=>{const fs=Array.from(f.files||[]);if(fs.length)impLoad(fs)};f.click()}
-// Parse one file's content. `have` = titles already in the catalog, `seen` = titles already taken from earlier files (shared, so duplicates across files are dropped).
+// Parse one file's content. `have` = title+app already in the catalog, `seen` = title+app already taken from earlier files (shared, so duplicates across files are dropped).
 function impParse(a,have,seen,src){const r=Array.isArray(a)?a:(a&&a.items),raw=(Array.isArray(r)?r:[]).filter(x=>x&&typeof x==="object");let dup=0;
   const out=raw.slice(0,300).map(x=>({title:String(x.title||"").trim().slice(0,160),app:String(x.app||"DramaBox").trim().slice(0,30)||"DramaBox",syn:String(x.synopsis||"").trim().slice(0,2000),
     tropes:(Array.isArray(x.tropes)?x.tropes:[]).map(t=>String(t).trim()).filter(Boolean).slice(0,TM_MAX),eps:Math.min(2000,Math.max(1,parseInt(x.episodes)||1)),cover:/^data:image\/(jpeg|png|webp|gif);base64,/.test(x.cover||"")&&x.cover.length<4e6?x.cover:""}))
-   .filter(x=>{const k=impKey(x.title);if(!k)return false;if(seen.has(k)){dup++;return false}seen.add(k);x.dup=have.has(k);x.on=!x.dup;x.src=src;return true});
+   .filter(x=>{if(!impKey(x.title))return false;const k=impSk(x.title,x.app);if(seen.has(k)){dup++;return false}seen.add(k);x.dup=have.has(k);x.on=!x.dup;x.src=src;return true});
   return {out,dup}}
-async function impLoad(files){const tk=++IMPT,have=new Set(catAll().map(i=>impKey(i.title))),seen=new Set(),tot=files.length;IMP=[];IMPF=files.map(f=>f.name);
+async function impLoad(files){const tk=++IMPT,have=new Set(catAll().map(i=>impSk(i.title,i.app))),seen=new Set(),tot=files.length;IMP=[];IMPF=files.map(f=>f.name);
   const rows=files.map((f,i)=>`<div class="impfr" id="impf${i}"><span class="impfi"></span><div class="imc"><b>${esc(f.name)}</b><small>${L2("En cola","Queued")}</small></div></div>`).join("");
   subOpen(subBar(L2("Importar series","Import series"))+`<div class="impl"><div class="impbar"><i id="impfb"></i></div><div class="impct" id="impfc"></div></div>`+rows+`<div style="padding:16px" id="impfg"></div>`);
   const live=()=>tk===IMPT&&$("impfb"),
