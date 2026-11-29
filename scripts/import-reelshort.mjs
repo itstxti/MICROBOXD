@@ -16,6 +16,7 @@
   const PAUSE = 800;            // ms de pausa entre páginas
   const SKIP_DUBBED = true;     // true: omite las versiones "(Dubbed)"
   const MAX_FAILS = 3;          // páginas fallidas seguidas antes de parar
+  const TAG_CATEGORIES = ["story-beats", "movie-identities"]; // qué tipos de etiqueta cuentan como tropes ("movie-actors" y "movie-actresses" también existen)
   const MAX_FILE = 300;         // la app ignora sin avisar lo que pase de 300 por archivo
   const APP = "ReelShort";
   // listado actual sin nº de página: /tags/story-beats  ->  /tags/story-beats/2
@@ -140,54 +141,70 @@
     return { source: "reelshort", source_id: c.id, url: c.url, title: c.title.slice(0, 160), app: APP, episodes: Math.min(c.eps, 2000), tropes: c.tags.slice(0, 20), synopsis: c.syn.slice(0, 2000), cover: "", cover_url: c.poster };
   };
 
-  // ── pasada 1: etiquetas. Cada etiqueta es un listado de /tags/story-beats/<etiqueta>-movies-<id>; el mapa id->etiquetas se guarda en localStorage ──
+  // ── pasada 1: etiquetas. Cada etiqueta es un listado /tags/<categoría>/<etiqueta>-movies-<id>; el mapa id->etiquetas se guarda en localStorage ──
+  // Las fichas muestran dos tipos de etiqueta (p. ej. "Pregnancy" = story beat y "Beastfolk" = identidad); se recogen ambos.
   const tagsPhase = async () => {
-    const pp0 = pageProps(document);
-    const list = (pp0 && pp0.tags && pp0.tags["1022"]) || [];
-    if (!list.length) { stopReason = "no encuentro la lista de etiquetas (abre https://www.reelshort.com/tags/story-beats)"; return; }
-    const hrefs = new Map();
-    for (const a of document.querySelectorAll('a[href*="/tags/story-beats/"]')) {
-      const m = (a.getAttribute("href") || "").match(/\/tags\/story-beats\/([^/?#]+-movies-([0-9a-f]{24}))\/?$/);
-      if (m) hrefs.set(m[2], m[1]);
-    }
-    let map = {}, cur = { ti: 0, p: 1 };
-    if (!TEST) { try { map = JSON.parse(localStorage.getItem("rs_tagmap") || "{}"); cur = JSON.parse(localStorage.getItem("rs_tagcur") || "null") || cur; } catch {} }
-    const persist = () => { try { localStorage.setItem("rs_tagmap", JSON.stringify(map)); localStorage.setItem("rs_tagcur", JSON.stringify(cur)); } catch { log("AVISO: no puedo guardar en localStorage; si paras, se pierde el progreso."); } };
-    const n0 = Object.keys(map).length;
-    log(`Etiquetas: ${list.length} · series ya etiquetadas: ${n0}${cur.ti || cur.p > 1 ? ` · sigo en etiqueta ${cur.ti + 1}, página ${cur.p}` : ""}`);
-    const tagsToDo = TEST ? list.slice(0, 2) : list;
-    let pages = 0;
-    for (; cur.ti < tagsToDo.length && !halted(); cur.ti++, cur.p = 1) {
-      const t = tagsToDo[cur.ti];
-      const path = "/tags/story-beats/" + (hrefs.get(t.id) || `${slug(t.text, "movies").replace(/-movies$/, "")}-movies-${t.id}`.replace(/^-/, ""));
-      let last = Infinity;
-      for (; cur.p <= last && !halted(); cur.p++) {
-        if (TEST && cur.p > 2) break;
-        let doc;
-        try { doc = await getDoc(location.origin + path + (cur.p > 1 ? "/" + cur.p : "")); }
-        catch (e) {
-          if (e instanceof Blocked) { stopReason = `el servidor bloquea (${e.message}). Espera un rato; al volver a pasar el script sigue donde se quedó`; break; }
-          log(`Etiqueta «${t.text}» pág ${cur.p}: error ${e.message}`);
-          if (++pageErrStreak >= MAX_FAILS) { stopReason = `${MAX_FAILS} páginas fallidas seguidas (al volver a pasar el script sigue donde se quedó)`; break; }
-          cur.p--; await sleep(3000); continue; // reintenta la misma página
+    const cats = [];
+    for (const c of TAG_CATEGORIES) {
+      try {
+        const doc = location.pathname.replace(/\/\d+\/?$/, "") === "/tags/" + c ? document : await getDoc(location.origin + "/tags/" + c);
+        const pp = pageProps(doc), id = String((pp && pp.category_id) || "");
+        const list = (pp && pp.tags && (pp.tags[id] || Object.values(pp.tags).find((l) => l && l.length))) || [];
+        const hrefs = new Map();
+        for (const a of doc.querySelectorAll(`a[href*="/tags/${c}/"]`)) {
+          const m = (a.getAttribute("href") || "").match(new RegExp(`/tags/${c}/([^/?#]+-movies-([0-9a-f]{24}))/?$`));
+          if (m) hrefs.set(m[2], m[1]);
         }
-        pageErrStreak = 0;
-        const pp = pageProps(doc), books = pp && pp.tagBooks && pp.tagBooks.books;
-        if (!Array.isArray(books)) { stopReason = `la página ${cur.p} de «${t.text}» no trae datos (¿captcha o cambio de HTML?): ${clean(doc.title)}`; break; }
-        last = +pp.totalPage || +(pp.tagBooks.total_items ? Math.ceil(pp.tagBooks.total_items / (pp.tagBooks.page_size || 10)) : 1) || 1;
-        for (const b of books) { const id = b.book_id; if (id) map[id] = [...new Set([...(map[id] || []), t.text])]; }
-        pages++;
-        if (pages % 5 === 0) persist();
-        if (cur.p === 1) log(`«${t.text}» (${cur.ti + 1}/${list.length}): ${last} páginas · ${Object.keys(map).length} series etiquetadas`);
-        else if (cur.p % 20 === 0) log(`   «${t.text}» pág ${cur.p}/${last} · ${Object.keys(map).length} series etiquetadas`);
-        await sleep(PAUSE);
+        if (list.length) cats.push({ c, list, hrefs });
+        else log(`AVISO: no encuentro etiquetas en /tags/${c}`);
+        if (doc !== document) await sleep(PAUSE);
+      } catch (e) {
+        if (e instanceof Blocked) { stopReason = `el servidor bloquea (${e.message}). Espera un rato antes de seguir`; return; }
+        log(`AVISO: no puedo leer /tags/${c}: ${e.message}`);
+      }
+    }
+    if (!cats.length) { stopReason = "no encuentro la lista de etiquetas (abre https://www.reelshort.com/tags/story-beats)"; return; }
+    let map = {}, cur = { ci: 0, ti: 0, p: 1 };
+    if (!TEST) { try { map = JSON.parse(localStorage.getItem("rs_tagmap") || "{}"); cur = Object.assign(cur, JSON.parse(localStorage.getItem("rs_tagcur") || "null") || {}); } catch {} }
+    const persist = () => { if (TEST) return; try { localStorage.setItem("rs_tagmap", JSON.stringify(map)); localStorage.setItem("rs_tagcur", JSON.stringify(cur)); } catch { log("AVISO: no puedo guardar en localStorage; si paras, se pierde el progreso."); } };
+    log(`Etiquetas: ${cats.map((x) => `${x.list.length} de ${x.c}`).join(", ")} · series ya etiquetadas: ${Object.keys(map).length}${cur.ci || cur.ti || cur.p > 1 ? ` · sigo en ${cats[cur.ci] ? cats[cur.ci].c : "?"}, etiqueta ${cur.ti + 1}, página ${cur.p}` : ""}`);
+    let pages = 0;
+    for (; cur.ci < cats.length && !halted(); cur.ci++, cur.ti = 0, cur.p = 1) {
+      const { c, list, hrefs } = cats[cur.ci];
+      const todo = TEST ? list.slice(0, 2) : list;
+      for (; cur.ti < todo.length && !halted(); cur.ti++, cur.p = 1) {
+        const t = todo[cur.ti];
+        const path = `/tags/${c}/` + (hrefs.get(t.id) || `${slug(t.text, "movies").replace(/-movies$/, "")}-movies-${t.id}`.replace(/^-/, ""));
+        let last = Infinity;
+        for (; cur.p <= last && !halted(); cur.p++) {
+          if (TEST && cur.p > 2) break;
+          let doc;
+          try { doc = await getDoc(location.origin + path + (cur.p > 1 ? "/" + cur.p : "")); }
+          catch (e) {
+            if (e instanceof Blocked) { stopReason = `el servidor bloquea (${e.message}). Espera un rato; al volver a pasar el script sigue donde se quedó`; break; }
+            log(`«${t.text}» pág ${cur.p}: error ${e.message}`);
+            if (++pageErrStreak >= MAX_FAILS) { stopReason = `${MAX_FAILS} páginas fallidas seguidas (al volver a pasar el script sigue donde se quedó)`; break; }
+            cur.p--; await sleep(3000); continue; // reintenta la misma página
+          }
+          pageErrStreak = 0;
+          const pp = pageProps(doc), books = pp && pp.tagBooks && pp.tagBooks.books;
+          if (!Array.isArray(books)) { stopReason = `la página ${cur.p} de «${t.text}» no trae datos (¿captcha o cambio de HTML?): ${clean(doc.title)}`; break; }
+          last = +pp.totalPage || +(pp.tagBooks.total_items ? Math.ceil(pp.tagBooks.total_items / (pp.tagBooks.page_size || 10)) : 1) || 1;
+          for (const b of books) { const id = b.book_id; if (id) map[id] = [...new Set([...(map[id] || []), t.text])]; }
+          pages++;
+          if (pages % 5 === 0) persist();
+          if (cur.p === 1) log(`${c} «${t.text}» (${cur.ti + 1}/${list.length}): ${last} páginas · ${Object.keys(map).length} series etiquetadas`);
+          else if (cur.p % 20 === 0) log(`   «${t.text}» pág ${cur.p}/${last} · ${Object.keys(map).length} series etiquetadas`);
+          await sleep(PAUSE);
+        }
+        if (halted()) break;
       }
       if (halted()) break;
     }
-    if (!stopReason && !window.__stop) { cur = { ti: TEST ? 0 : list.length, p: 1 }; }
+    const complete = !halted() && !TEST;
+    if (complete) cur = { ci: cats.length, ti: 0, p: 1 };
     if (!TEST) persist();
-    const total = Object.keys(map).length;
-    log(`${TEST ? "PRUEBA " : ""}Etiquetas guardadas para ${total} series${halted() ? " (INCOMPLETO: vuelve a pasar el script para continuar)" : cur.ti >= list.length ? ". Pasada 1 completa: pon MODE = \"series\"" : ""}.`);
+    log(`${TEST ? "PRUEBA " : ""}Etiquetas guardadas para ${Object.keys(map).length} series${halted() ? " (INCOMPLETO: vuelve a pasar el script para continuar)" : complete ? ". Pasada 1 completa: pon MODE = \"series\"" : ""}.`);
     if (TEST) console.log(Object.entries(map).slice(0, 5));
   };
 
