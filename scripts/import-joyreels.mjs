@@ -64,7 +64,7 @@
   const embedded = (doc) => {
     const out = new Map();
     const roots = [];
-    for (const s of doc.querySelectorAll('script#__NEXT_DATA__, script#__NUXT_DATA__, script[type="application/ld+json"], script[type="application/json"]')) {
+    for (const s of doc.querySelectorAll('script#__NEXT_DATA__, script[type="application/ld+json"]')) {
       try { roots.push(JSON.parse(s.textContent)); } catch {}
     }
     const pick = (o, keys) => keys.map((k) => o[k]).find((v) => v !== undefined && v !== null && v !== "");
@@ -76,7 +76,7 @@
       const id = String(pick(o, ["playlist_id", "playlistId", "series_id", "seriesId", "id"]) ?? "");
       if (!/^\d{3,}$/.test(id)) continue;
       const title = clean(pick(o, ["title", "name", "playlist_name", "playletName"]));
-      if (!title) continue;
+      if (!/[^\d\s]/.test(title)) continue;
       const r = out.get(id) || { title: "", syn: "", eps: 0, tags: [], poster: "" };
       const syn = clean(pick(o, ["introduction", "intro", "synopsis", "description", "desc", "summary"]));
       const tags = pick(o, ["tags", "labels", "genres", "tag_list", "category_names"]);
@@ -114,7 +114,8 @@
       const epsLeaf = leaves.find((t) => EPS.test(t));
       const titleLeaf = leaves.find((t) => t && !EPS.test(t) && !/^[·•|]$/.test(t)) || "";
       const synLeaf = leaves.filter((t) => !EPS.test(t) && t !== titleLeaf).sort((x, y) => y.length - x.length)[0] || "";
-      const tags = uniq(leaves.filter((t) => t !== titleLeaf && t !== synLeaf && !EPS.test(t) && isTag(t) && !/^[·•|]$/.test(t)));
+      const genre = clean((epsLeaf || "").split(/[·•|]/).slice(0, -1).join(" "));
+      const tags = uniq([genre, ...leaves].filter((t) => t && t !== titleLeaf && t !== synLeaf && !EPS.test(t) && isTag(t) && !/^[·•|]$/.test(t)));
       out.set(id, {
         id,
         url: abs(href).split(/[?#]/)[0],
@@ -241,10 +242,10 @@
   const failed = (window.__failed = []);
   window.__redescargar = () => { for (let i = 0; i < all.length; i += MAX_FILE) download(all.slice(i, i + MAX_FILE), `joyreels-sesion-${i / MAX_FILE + 1}.json`); };
 
-  let chunk = [], chunkFirst = START;
+  let chunk = [], chunkFirst = START, part = 0;
   const flush = (toPage) => {
     if (!chunk.length) { chunkFirst = toPage + 1; return; }
-    const name = `joyreels-p${String(chunkFirst).padStart(3, "0")}-p${String(Math.max(toPage, chunkFirst)).padStart(3, "0")}.json`;
+    const name = `joyreels-p${String(chunkFirst).padStart(3, "0")}-p${String(Math.max(toPage, chunkFirst)).padStart(3, "0")}-${String(++part).padStart(2, "0")}.json`; // con nº de parte: una sola página puede dar varios archivos de 300
     download(chunk, name);
     markSeen(chunk);
     store("jr_pending", []);
