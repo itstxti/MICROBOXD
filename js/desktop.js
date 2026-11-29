@@ -33,9 +33,16 @@ function wbanner(){const f=[...items].filter(i=>i.cover).sort((a,b)=>b.rating-a.
   return `<div class="wb"><div class="bg" style="${bg}"></div><h2>${L2("Hola de nuevo, ","Welcome back, ")}<span class="wbn" role="link" tabindex="0" onclick="tab='me';setSeg('perfil')">${esc(uname())}</span>. ${L2("Esto es lo que se está viendo…","Here's what's being watched…")}</h2><p>${n?L2("Llevas "+n+(n===1?" serie vista":" series vistas")+". ¿Qué has visto hoy?","You've watched "+n+" series. What did you watch today?"):L2("Valora, reseña y sigue todas las micro-series que ves.","Rate, review and keep track of every micro-series you watch.")}</p><button class="dnb" onclick="openAdd()">${L2("REGISTRAR UNA SERIE","LOG A SERIES")}</button></div>`}
 function poster(i){
   const h=hue(i.title);
-  return `<div class="poster" onclick="show(${i.id})">${i.cover?`<img src="${i.cover}" alt="" loading="lazy" decoding="async">`:
+  return `<div class="poster" onclick="show(${i.id})">${i.cover?`<img src="${i.cover}" alt="" loading="lazy" decoding="async" data-h="${h}" data-a="${esc(i.app)}" data-t="${esc(short(i.title))}">`:
   `<div class="fb" style="background:linear-gradient(160deg,hsl(${h},60%,38%),hsl(${(h+50)%360},65%,16%))"><small>${esc(i.app)}</small><b>${esc(short(i.title))}</b></div>`}</div>`;
 }
+// A cover that fails to download (flaky mobile network, many requests at once) used to stay a blank card until the next render:
+// retry twice with a growing delay, then fall back to the same title card shown for series without a cover.
+document.addEventListener("error",e=>{const im=e.target;if(!im||im.tagName!=="IMG"||!im.closest(".poster")||!im.dataset.h)return;
+  const n=+im.dataset.rt||0;
+  if(n<2){im.dataset.rt=n+1;setTimeout(()=>{if(!im.isConnected)return;const u=new URL(im.src,location.href);u.searchParams.set("r",n+1);im.src=u.href},1500*(n+1));return}
+  const h=+im.dataset.h,d=document.createElement("div");d.className="fb";d.style.background=`linear-gradient(160deg,hsl(${h},60%,38%),hsl(${(h+50)%360},65%,16%))`;
+  d.innerHTML=`<small>${esc(im.dataset.a)}</small><b>${esc(im.dataset.t)}</b>`;im.replaceWith(d)},true);
 const cell=i=>`<div>${poster(i)}<div class="ss">${S(i.rating)}</div></div>`;
 const grid=(l,c)=>l.length?`<div class="grid ${c||""}">${l.map(cell).join("")}</div>`:EMH();
 const hrow=(t,l,f)=>l.length?`<h3 class="sec">${t}</h3><div class="hrow">${l.map(i=>`<div class="hp">${poster(i)}<div class="ss">${S(f?f(i):i.rating)}</div></div>`).join("")}</div>`:"";
