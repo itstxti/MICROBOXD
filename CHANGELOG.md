@@ -28,6 +28,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The app auto-u
 - Member profiles no longer repeat the reviews list below the Reviews row.
 
 ### Fixed
+- Desktop: with a series page open, going to Profile (or Explore, Activity…) from the top bar did nothing, because the browser history re-opened the series from its `#/s/…` link. Opening a series no longer rewrites the previous history entry.
 - Desktop: the top bar now has an "Explore" link. Before, the Explore page (browse by app, theme, popular…) could only be reached by searching for something and clearing the search box.
 - Covers that fail to download (slow or flaky connection) are retried twice and then replaced by the title card instead of staying as a blank card.
 - Fixed the home screen loading empty until you switched tabs: a variable added to the browse lists clashed with another script and stopped one of them from loading. `scripts/check.mjs` now fails when two scripts declare the same top-level name.

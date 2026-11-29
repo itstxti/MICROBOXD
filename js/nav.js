@@ -63,7 +63,9 @@ addEventListener("popstate",e=>{
 
 /* Cambiar de serie dentro de la ficha actualiza la URL sin añadir entradas */
 const _show=show;
-show=function(){const r=_show.apply(this,arguments);try{if(dsk()&&top()==="det"){const h=sidHash();if(h&&location.hash!==h)history.replaceState(history.state,"",h)}}catch(_){}return r};
+/* Solo se reescribe la URL si la ficha YA estaba abierta (cambio de serie). Si se abre ahora, sync() añade su propia entrada: reescribirla aquí
+   ensuciaba la entrada anterior con #/s/<id> y, al cerrar la ficha por código (p. ej. pulsar Perfil), el "atrás" volvía a esa URL y la reabría. */
+show=function(){const was=isOpen($("det")),r=_show.apply(this,arguments);try{if(dsk()&&was&&top()==="det"){const h=sidHash();if(h&&location.hash!==h)history.replaceState(history.state,"",h)}}catch(_){}return r};
 
 /* Enlaces: #/s/<id-de-serie> abre la ficha (al cargar la app y si cambias el hash a mano) */
 function openFromHash(){const m=/^#\/s\/([0-9a-f-]{36})$/i.exec(location.hash);if(!m)return;
