@@ -178,4 +178,6 @@ async function impGo(){const sel=IMP.filter(x=>x.on);if(!sel.length)return;
   const known=appsAll().map(x=>x.toLowerCase());new Set(sel.map(x=>x.app)).forEach(a=>{if(!known.includes(a.toLowerCase())){known.push(a.toLowerCase());PLT.push(a);if(sb&&U)sb.from("platforms").insert({name:a}).then(r=>{if(r.error)console.error(r.error)})}});
   sel.reverse().forEach(x=>{const sid=crypto.randomUUID(),it={id:idOf(sid),sid,fresh:true,title:x.title,app:x.app,syn:x.syn,tropes:x.tropes,cast:[],castTxt:"",eps:x.eps,epm:null,watched:0,rating:0,review:"",status:"",cover:x.cover||"",added:Date.now()};
     it._b=iState(it);cache[it.id]=it;pendS.push(it);CAT.unshift(it)});
-  const open=!!$("impgb");IMP=[];save();render();if(open){prog(1,1,L2("¡Hecho!","Done!"));await new Promise(r=>setTimeout(r,350));if($("impgb"))subX()}toast(sel.length+" "+L2("series añadidas","series added"))}
+  const open=!!$("impgb");IMP=[];adopt();render();
+  let okp=true;if(sb&&U){okp=await flushPush((d,t)=>prog(d,t,L2("Guardando en la nube… no cierres la app ","Saving to the cloud… keep the app open ")+d+" / "+t));if(!okp)dirty=true}
+  if(open){prog(1,1,okp?L2("¡Hecho!","Done!"):L2("Algunas series no se han guardado aún; se reintentará","Some series aren't saved yet; will retry"));await new Promise(r=>setTimeout(r,okp?350:1800));if($("impgb"))subX()}toast(sel.length+" "+L2("series añadidas","series added"))}

@@ -75,10 +75,29 @@ async function pull(){
 async function up(i,uid){if(!i.cover||!i.cover.startsWith("data:"))return;const bl=await (await fetch(i.cover)).blob(),path=uid+"/"+i.sid+(i.cp?"-"+Date.now().toString(36):"")+".jpg";await ck(sb.storage.from("covers").upload(path,bl,{upsert:true,contentType:"image/jpeg",cacheControl:"31536000"}));i.cp=path;i.cover=cvr(path);i.thumb="";
   try{const tp=thumbOf(path);await ck(sb.storage.from("covers").upload(tp,await mkThumb(bl),{upsert:true,contentType:"image/jpeg",cacheControl:"31536000"}));i.thumb=cvr(tp)}catch(e){console.warn("thumbnail not saved",e)}}
 async function upCast(i,uid){for(let k=0;k<(i.cast||[]).length;k++){const c=i.cast[k];if(!c.ph||!c.ph.startsWith("data:"))continue;const bl=await (await fetch(c.ph)).blob(),path=uid+"/"+i.sid+"/c"+k+"-"+Math.random().toString(36).slice(2,7)+".jpg";await ck(sb.storage.from("covers").upload(path,bl,{upsert:true,contentType:"image/jpeg",cacheControl:"31536000"}));c.pp=path;c.ph=cvr(path)}}
+let PCB=null;
+const serRow=i=>({id:i.sid,title:i.title,app:i.app,synopsis:i.syn||"",tropes:i.tropes||[],cast_text:i.castTxt||"",cast_members:(i.cast||[]).map(c=>({name:c.a,role:c.p||"",photo:c.pp||null})),episodes:i.eps,duration_minutes:i.epm||null,cover_path:i.cp||null});
+async function pool(a,n,f){let k=0;await Promise.all(Array.from({length:Math.min(n,a.length)},async()=>{while(k<a.length){const i=a[k++];await f(i)}}))}
+/* New series are uploaded in chunks (covers in parallel, one batched insert per chunk). One bad row never blocks the rest. */
+async function pushFresh(fr,uid){let done=0;const bad=[],mine=new Set(items);
+  const prep=async i=>{try{await up(i,uid)}catch(e){console.error(e);i.cover="";i.cp="";toast("No se pudo subir la portada")}try{await upCast(i,uid)}catch(e){console.error(e);(i.cast||[]).forEach(c=>{if(c.ph&&c.ph.startsWith("data:")){c.ph="";c.pp=""}});toast("No se pudieron subir algunas fotos")}};
+  const ok=i=>{i.fresh=false;i.created_by=uid;pendS=pendS.filter(x=>x!==i)};
+  if(PCB)PCB(0,fr.length);
+  for(let k=0;k<fr.length;k+=25){const ch=fr.slice(k,k+25);await pool(ch,6,prep);
+   const r=await sb.from("series").insert(ch.map(serRow));
+   if(!r.error)ch.forEach(ok);
+   else for(const i of ch){const q=await sb.from("series").insert(serRow(i));
+    if(!q.error||q.error.code==="23505")ok(i);
+    else if(mine.has(i))throw q.error;
+    else{console.error("series not saved:",i.title,q.error);bad.push(i)}}
+   done+=ch.length;if(PCB)PCB(done,fr.length)}
+  if(bad.length){bad.forEach(i=>{i.fresh=false;pendS=pendS.filter(x=>x!==i);CAT=CAT.filter(x=>x!==i);delete cache[i.id]});toast(bad.length+" "+L2("series no se pudieron guardar","series could not be saved"))}}
+async function flushPush(cb){PCB=cb;clearTimeout(pushT);try{while(pushing)await new Promise(r=>setTimeout(r,250));await push()}finally{PCB=null}return !dirty}
+addEventListener("beforeunload",e=>{if(pendS.some(x=>x.fresh)){e.preventDefault();e.returnValue=""}});
 async function push(){
   if(!U)return;if(pushing){return}pushing=true;dirty=false;const uid=U.id;
   try{
-   pendS=pendS.filter(x=>x.fresh);for(const i of [...new Set([...items.filter(x=>x.fresh),...pendS])]){try{await up(i,uid)}catch(e){console.error(e);i.cover="";i.cp="";toast("No se pudo subir la portada")}try{await upCast(i,uid)}catch(e){console.error(e);(i.cast||[]).forEach(c=>{if(c.ph&&c.ph.startsWith("data:")){c.ph="";c.pp=""}});toast("No se pudieron subir algunas fotos")}await ck(sb.from("series").insert({id:i.sid,title:i.title,app:i.app,synopsis:i.syn||"",tropes:i.tropes||[],cast_text:i.castTxt||"",cast_members:(i.cast||[]).map(c=>({name:c.a,role:c.p||"",photo:c.pp||null})),episodes:i.eps,duration_minutes:i.epm||null,cover_path:i.cp||null}));i.fresh=false;i.created_by=uid}
+   pendS=pendS.filter(x=>x.fresh);const fr=[...new Set([...items.filter(x=>x.fresh),...pendS])];if(fr.length)await pushFresh(fr,uid);
    for(const i of [...pendU]){if(i.fresh){pendU=pendU.filter(x=>x!==i);continue}
     const oc=i.cp,ocv=cvr(oc);try{await up(i,uid)}catch(e){console.error(e);i.cover=ocv;i.cp=oc;toast("No se pudo subir la portada")}
     try{await upCast(i,uid)}catch(e){console.error(e);(i.cast||[]).forEach(c=>{if(c.ph&&c.ph.startsWith("data:")){c.ph="";c.pp=""}});toast("No se pudieron subir algunas fotos")}
