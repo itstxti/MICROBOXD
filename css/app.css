@@ -499,6 +499,7 @@ html.insr header .sbw{will-change:transform;transform:translate3d(0,0,0);positio
  .dpd .cal{flex:none;width:42px;height:46px;border-radius:4px;background:var(--pan);display:flex;align-items:flex-end;justify-content:center;padding-bottom:7px;box-sizing:border-box;color:var(--mute);font-size:11px;letter-spacing:.5px}.dpd .cal small{font-size:11px}
  .dpdl{flex:1;min-width:0}.dpe2{display:flex;gap:10px;padding:3px 0;font-size:14.5px;color:var(--tx);cursor:pointer}.dpe2 i{font-style:normal;color:var(--mute);width:20px;text-align:right;flex:none}.dpe2:hover span{color:var(--g)}
  .dpsd .mh{padding:6px 0 0;align-items:flex-end}.dpsd .mh .bars{height:64px;gap:3px}
+ .udp{padding:0 var(--dw) 60px}.udback{display:inline-block;margin-top:18px;color:var(--mute);font-size:13px;cursor:pointer}.udback:hover{color:var(--tx)}.udp .dph{padding-top:12px}.udp .dpe.on{background:transparent;color:var(--tx);border:1px solid var(--line)}.udp .lockc{margin:40px auto}
  .dpl2{margin-bottom:16px;cursor:pointer}.dpln{display:flex;justify-content:space-between;gap:10px;margin-top:7px;font-size:14px;color:var(--tx)}.dpln span{color:var(--mute);font-size:12px;white-space:nowrap}.dpl2:hover .dpln b{color:var(--g)}
 }
 

@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The app auto-u
 ## [Unreleased]
 
 ### Added
+- Desktop: another member's profile now uses the same layout as your own (header with follow button and counts, tabs for Profile, Series, Diary, Reviews, Watchlist, Lists, Likes and Tags, and the two-column profile page). Mobile is unchanged.
 - `scripts/import-reelshort.mjs`: browser-console collector for reelshort.com (same flow and JSON format as the other importers). It reads the series data each listing page already carries (title, synopsis, episodes, cover) without opening series pages, and has a first pass (`MODE = "tags"`) that walks the "Story Beats" and "Identities" tag listings to collect each series' tropes (resumable).
 - `scripts/import-joyreels.mjs`: browser-console collector for joyreels.com "more" listings (same flow and JSON format as the other importers). The listing page already carries every series with title, genres, episodes and full synopsis, so it needs no per-series requests; files are split into parts of 300.
 - Import several JSON files at once (Settings → Import series): each file shows its own status (reading / series found / invalid) with an overall progress bar, duplicates across files are skipped, and adding the selection shows cover-processing progress.
