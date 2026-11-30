@@ -21,8 +21,10 @@ function bfApply(l){const f=BF,r=bfFilt(l);
   return S?[...r].sort(S):r}
 const bfGrid=l=>{const r=bfApply(l);if(!r.length)return bfN(BF)?EMF():EMH();
   const cl=i=>BF.fade&&bfW(i)?cell(i).replace("<div>",'<div class="fw">'):cell(i);
-  // Big catalogues: paint a first batch and append the rest as the sentinel scrolls into view.
-  // render() rebuilds the view (e.g. when closing a detail), so remember how many were already loaded for this exact list and repaint them all: the scroll position stays valid.
+  return batchGrid(r,cl)};
+/* Big lists: paint a first batch and append the rest as the sentinel scrolls into view.
+   render() rebuilds the view (e.g. when closing a detail), so remember how many were already loaded for this exact list and repaint them all: the scroll position stays valid. */
+const batchGrid=(r,cl)=>{
   const sig=r.length+":"+r[0].id+":"+r[r.length-1].id,n0=r.length>BFB?Math.min(r.length,Math.max(BFB,BFL.get(sig)||0)):r.length;
   const id=n0<r.length?++bfgid:0;if(id){BFM.set(id,{r,cl,n:n0,sig});for(const k of BFM.keys()){if(BFM.size<=6)break;BFM.delete(k)}}
   return `<div class="grid g3">${r.slice(0,n0).map(cl).join("")}${id?`<div class="gmore" data-g="${id}"></div>`:""}</div>`};

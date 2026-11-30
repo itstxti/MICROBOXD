@@ -3,7 +3,7 @@ function dnTo(t,k){go(t);if(k)setSeg(k)}
 let dnO=0;
 function dnTog(){if(dnO)dnX();else{dnO=1;$("dn").classList.add("so");const i=$("dsq");if(i){i.value=tab==="search"?q:"";i.focus()}}}
 function dnX(){dnO=0;$("dn").classList.remove("so");const i=$("dsq");if(i)i.blur();if(tab==="search"&&(q||sf))setTimeout(()=>{if(!dnO&&tab==="search"){q="";sf=0;render()}},300)}
-function dnIn(v){if(tab==="search"&&!br.length){q=v;sr()}}
+function dnIn(v){if(tab==="search"&&!br.length){q=v;srDb()}}
 function dnKey(e){if(e.key==="Enter"){e.preventDefault();dnGo(e.target.value)}else if(e.key==="Escape")dnX()}
 function dnGo(v){v=(v||"").trim();if(!v)return;["det","lst","sub"].forEach(k=>$(k).classList.remove("open"));q=v;br=[];sf=0;tab="search";dnO=1;rsqAdd();render();$("mn").scrollTop=0;const i=$("dsq");if(i)i.blur()}
 const comAvg=i=>{const c=com[key(i)];return Math.round((c&&c.length?c.reduce((a,b)=>a+b,0)/c.length:i.rating||0)*2)/2};

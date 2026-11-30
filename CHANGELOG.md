@@ -35,6 +35,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The app auto-u
 - Member profiles no longer repeat the reviews list below the Reviews row.
 
 ### Fixed
+- Search is much lighter: typing is debounced (130 ms), the normalised search text of every series is cached (and pre-computed in idle time, so the first keystroke no longer pays for it), and results are painted in batches of 60 instead of all matches at once. With 13k series, a keystroke went from ~150 ms and 13,000 posters to ~12 ms and 60 (measured on a fast desktop; phones are several times slower).
 - Closing a series now returns to the same scroll position in Browse and other lists instead of jumping back to the top.
 - Faster covers on mobile: the image cache keeps up to 2500 covers (was 400, which a single Browse list exceeded, so covers were evicted and downloaded again) and eviction runs every 40 images instead of on each one; the page also opens the connection to the storage server early (preconnect).
 - Covers no longer show a big pink/orange heart over them: the cover-loaded marker reused the `ld` class of the app's heart loader; it is now `pld`.
