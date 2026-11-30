@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The app auto-u
 ## [Unreleased]
 
 ### Added
+- Import review: floating ↑ / ↓ buttons to jump to the top or the very end of a long list of series.
 - Mobile: long-press a cover in any grid or list to open the quick menu (watched, like, watchlist, rating, log, lists, share) without opening the series.
 - Covers show a soft shimmer placeholder while they load (grids, lists and the series page) and fade in once ready, so a cover that is still downloading no longer looks like a blank card.
 - Desktop: another member's profile now uses the same layout as your own (header with follow button and counts, tabs for Profile, Series, Diary, Reviews, Watchlist, Lists, Likes and Tags, and the two-column profile page). Mobile is unchanged.
@@ -31,6 +32,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The app auto-u
 - Member profiles no longer repeat the reviews list below the Reviews row.
 
 ### Fixed
+- Closing a series now returns to the same scroll position in Browse and other lists instead of jumping back to the top.
 - Faster covers on mobile: the image cache keeps up to 2500 covers (was 400, which a single Browse list exceeded, so covers were evicted and downloaded again) and eviction runs every 40 images instead of on each one; the page also opens the connection to the storage server early (preconnect).
 - Covers no longer show a big pink/orange heart over them: the cover-loaded marker reused the `ld` class of the app's heart loader; it is now `pld`.
 - Importing many series no longer loses most of them on reload: new series are now saved to the cloud in batches (covers uploaded in parallel, one insert per 25), a single bad row no longer blocks the rest, the import dialog shows "Saving to the cloud… n / total" until everything is stored, and the browser warns before closing while series are still unsaved.

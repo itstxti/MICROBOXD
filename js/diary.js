@@ -1,6 +1,6 @@
 const tm=()=>$("mnu").classList.toggle("open");
 function goQ(v){closeDet();tab="search";q=v;render()}
-function closeDet(){const d=$("det");if(!d.classList.contains("open")||d.classList.contains("out"))return;d.classList.add("out");render();setTimeout(()=>{d.classList.remove("open","out")},190)}
+function closeDet(){const d=$("det");if(!d.classList.contains("open")||d.classList.contains("out"))return;d.classList.add("out");{const m=$("mn"),y=m.scrollTop;render();if(y)m.scrollTop=y} /* repainting the list underneath must not send it back to the top */setTimeout(()=>{d.classList.remove("open","out")},190)}
 function rate(id,n,d){const i=get(id);setR(i,d?n:(i.rating===n?0:n));save();show(id,true)}
 function rev(id,v){get(id).review=v;save()}
 function del(id){DEN=DEN.filter(e=>e.iid!==id);const d=get(id);if(d)comRate(d,0);items=items.filter(i=>i.id!==id);if(d){Object.assign(d,{status:"",watched:0,rating:0,liked:false,wl:false});d._b=iState(d);cache[id]=d}lists.forEach(l=>l.ids=l.ids.filter(x=>x!==id));log=log.filter(e=>e.id!==id);save();closeDet()}
