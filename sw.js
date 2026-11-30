@@ -1,7 +1,9 @@
-const V = "mbx-v127";
+const V = "mbx-v128";
 const IMG = "mbx-img";
+const IMG_MAX = 2500; // ~30 KB per thumbnail ≈ 75 MB; the old limit of 400 was smaller than one browse list, so covers kept being evicted and re-downloaded
+let puts = 0;
 const CDN = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js";
-const SHELL = ["/", "/css/app.css?b=1796002455", "/js/theme.js?b=1796002455", "/js/i18n.js?b=1796002455", "/js/core.js?b=1796002455", "/js/desktop.js?b=1796002455", "/js/shell.js?b=1796002455", "/js/filters.js?b=1796002455", "/js/settings.js?b=1796002455", "/js/detail.js?b=1796002455", "/js/log.js?b=1796002455", "/js/diary.js?b=1796002455", "/js/lists.js?b=1796002455", "/js/config.js?b=1796002455", "/js/data.js?b=1796002455", "/js/gestures.js?b=1796002455", "/js/reviews.js?b=1796002455", "/js/people.js?b=1796002455", "/js/form.js?b=1796002455", "/js/crop.js?b=1796002455", "/js/nav.js?b=1796002455", "/js/runtime.js?b=1796002455", "/js/anim-tabs.js?b=1796002455", "/js/anim-extra.js?b=1796002455", "/manifest.json", "/icons/icon-192.png", "/icons/icon-512.png"];
+const SHELL = ["/", "/css/app.css?b=1796003437", "/js/theme.js?b=1796003437", "/js/i18n.js?b=1796003437", "/js/core.js?b=1796003437", "/js/desktop.js?b=1796003437", "/js/shell.js?b=1796003437", "/js/filters.js?b=1796003437", "/js/settings.js?b=1796003437", "/js/detail.js?b=1796003437", "/js/log.js?b=1796003437", "/js/diary.js?b=1796003437", "/js/lists.js?b=1796003437", "/js/config.js?b=1796003437", "/js/data.js?b=1796003437", "/js/gestures.js?b=1796003437", "/js/reviews.js?b=1796003437", "/js/people.js?b=1796003437", "/js/form.js?b=1796003437", "/js/crop.js?b=1796003437", "/js/nav.js?b=1796003437", "/js/runtime.js?b=1796003437", "/js/anim-tabs.js?b=1796003437", "/js/anim-extra.js?b=1796003437", "/manifest.json", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(
@@ -27,7 +29,7 @@ self.addEventListener("fetch", e => {
   if (u.hostname.endsWith("supabase.co") && u.pathname.startsWith("/storage/v1/object/public/covers/")) {
     e.respondWith(
       caches.open(IMG).then(c => c.match(r.url).then(hit => hit || fetch(new Request(r.url, { mode: "cors" })).then(x => {
-        if (x.ok) { c.put(r.url, x.clone()); c.keys().then(ks => { if (ks.length > 400) c.delete(ks[0]); }); }
+        if (x.ok) { c.put(r.url, x.clone()); if (++puts % 40 === 0) c.keys().then(ks => { for (let k = 0; k < ks.length - IMG_MAX; k++) c.delete(ks[k]); }); }
         return x;
       }).catch(() => fetch(r))))
     );
