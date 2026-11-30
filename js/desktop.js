@@ -51,3 +51,12 @@ const hrow=(t,l,f)=>l.length?`<h3 class="sec">${t}</h3><div class="hrow">${l.map
 
 /* Ir a explorar (Populares, Recientes, un tema) desde Inicio: descarta la búsqueda anterior para no abrir sus resultados */
 const goBr=(t,v)=>{q="";br=[];go("search");brPush(t,v)};
+/* Touch: long-press a cover (grids, lists, diary…) to open the quick menu (watched / like / watchlist / rate / log / lists / share). */
+(()=>{let t=0,x0=0,y0=0,sup=0;const stop=()=>{clearTimeout(t);t=0};
+  document.addEventListener("pointerdown",e=>{stop();if(e.pointerType!=="touch")return;const p=e.target.closest&&e.target.closest(".poster[onclick]");if(!p||p.closest(".fvq,.fvp"))return;
+    const m=/^show\((\d+)\)$/.exec(p.getAttribute("onclick")||"");if(!m)return;const id=+m[1];x0=e.clientX;y0=e.clientY;
+    t=setTimeout(()=>{t=0;if(!U||!get(id))return;sup=Date.now();try{navigator.vibrate&&navigator.vibrate(12)}catch(_){}opts(id)},500)},true);
+  document.addEventListener("pointermove",e=>{if(t&&Math.hypot(e.clientX-x0,e.clientY-y0)>10)stop()},true);
+  ["pointerup","pointercancel","scroll"].forEach(n=>document.addEventListener(n,stop,true));
+  document.addEventListener("click",e=>{if(Date.now()-sup<800){e.stopPropagation();e.preventDefault();sup=0}},true);
+  document.addEventListener("contextmenu",e=>{if(e.target.closest&&e.target.closest(".poster"))e.preventDefault()},true)})();

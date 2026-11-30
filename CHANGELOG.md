@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The app auto-u
 ## [Unreleased]
 
 ### Added
+- Mobile: long-press a cover in any grid or list to open the quick menu (watched, like, watchlist, rating, log, lists, share) without opening the series.
 - Covers show a soft shimmer placeholder while they load (grids, lists and the series page) and fade in once ready, so a cover that is still downloading no longer looks like a blank card.
 - Desktop: another member's profile now uses the same layout as your own (header with follow button and counts, tabs for Profile, Series, Diary, Reviews, Watchlist, Lists, Likes and Tags, and the two-column profile page). Mobile is unchanged.
 - `scripts/import-reelshort.mjs`: browser-console collector for reelshort.com (same flow and JSON format as the other importers). It reads the series data each listing page already carries (title, synopsis, episodes, cover) without opening series pages, and has a first pass (`MODE = "tags"`) that walks the "Story Beats" and "Identities" tag listings to collect each series' tropes (resumable).
