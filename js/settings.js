@@ -143,7 +143,7 @@ function impPick(){const f=document.createElement("input");f.type="file";f.accep
 // Parse one file's content. `have` = titles already in the catalog, `seen` = titles already taken from earlier files (shared, so duplicates across files are dropped).
 function impParse(a,have,seen,src){const r=Array.isArray(a)?a:(a&&a.items),raw=(Array.isArray(r)?r:[]).filter(x=>x&&typeof x==="object");let dup=0;
   const out=raw.slice(0,300).map(x=>({title:String(x.title||"").trim().slice(0,160),app:String(x.app||"DramaBox").trim().slice(0,30)||"DramaBox",syn:String(x.synopsis||"").trim().slice(0,2000),
-    tropes:(Array.isArray(x.tropes)?x.tropes:[]).map(t=>String(t).trim()).filter(Boolean).slice(0,TM_MAX),eps:Math.min(2000,Math.max(1,parseInt(x.episodes)||1)),cover:/^data:image\/(jpeg|png|webp|gif);base64,/.test(x.cover||"")&&x.cover.length<4e6?x.cover:""}))
+    tropes:tnorm((Array.isArray(x.tropes)?x.tropes:[]).map(t=>String(t).trim()).filter(Boolean)).slice(0,TM_MAX),eps:Math.min(2000,Math.max(1,parseInt(x.episodes)||1)),cover:/^data:image\/(jpeg|png|webp|gif);base64,/.test(x.cover||"")&&x.cover.length<4e6?x.cover:""}))
    .filter(x=>{const k=impKey(x.title);if(!k)return false;if(seen.has(k)){dup++;return false}seen.add(k);x.dup=have.has(k);x.on=!x.dup;x.src=src;return true});
   return {out,dup}}
 async function impLoad(files){const tk=++IMPT,have=new Set(catAll().map(i=>impKey(i.title))),seen=new Set(),tot=files.length;IMP=[];IMPF=files.map(f=>f.name);

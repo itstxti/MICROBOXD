@@ -23,7 +23,7 @@ let editId=null;
 const canEdit=i=>!!i&&(!!i.fresh||(!!U&&i.created_by===U.id));
 const TM_MAX=20;
 const tmGet=()=>($("f-tropes").value||"").split(",").map(t=>t.trim()).filter(Boolean);
-function tmSet(a){const seen=new Set(),o=[];a.forEach(t=>{const k=tkey(t);if(k&&!seen.has(k)&&o.length<TM_MAX){seen.add(k);o.push(t.trim())}});$("f-tropes").value=o.join(", ");tmDraw()}
+function tmSet(a){const o=tnorm(a).slice(0,TM_MAX);$("f-tropes").value=o.join(", ");tmDraw()}
 function tmCounts(){const m=new Map();catAll().forEach(i=>{const seen=new Set();(i.tropes||[]).forEach(t=>{const k=tkey(t);if(!k)return;if(!m.has(k))m.set(k,{l:t.trim(),n:0});if(!seen.has(k)){seen.add(k);m.get(k).n++}})});return [...m.entries()].map(([k,v])=>({k,...v})).sort((a,b)=>b.n-a.n||a.l.localeCompare(b.l))}
 let tmSw=false;
 function tmDrag(e){const el=e.target.closest(".tmx");if(!el||e.target.closest("i"))return;const box=$("tmc"),x0=e.clientX,y0=e.clientY;let drag=false,ox=0,oy=0;
