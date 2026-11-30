@@ -161,9 +161,11 @@ async function impLoad(files){const tk=++IMPT,have=new Set(catAll().map(i=>impKe
   if(!live())return;
   bar(tot);
   const g=$("impfg");g.innerHTML=(IMP.length?`<button class="impg" onclick="impDraw()">${L2("Revisar","Review")} ${IMP.length} ${L2("series","series")}</button>`:`<p class="shint" style="padding:0 0 12px">${bad===tot?L2("Ningún archivo era válido.","None of the files were valid."):L2("No hay series en los archivos.","No series in the files.")}</p><button class="impg" onclick="subX();impPick()">${L2("Elegir archivos…","Choose files…")}</button>`)}
+function impScroll(end){const s=$("sub");s.scrollTo({top:end?s.scrollHeight:0})}
 function impDraw(first){const n=IMP.filter(x=>x.on).length,h=subBar(L2("Importar series","Import series"))+`<div class="impt"><span>${n} / ${IMP.length} ${L2("seleccionadas","selected")}${IMP.some(x=>x.dup)?" · "+L2("las repetidas vienen sin marcar","duplicates are unticked"):""}</span><button class="impa" onclick="impAll(${n<IMP.length})">${n<IMP.length?L2("Todas","All"):L2("Ninguna","None")}</button></div>`
    +IMP.map((x,i)=>`<div class="srow imp" onclick="impTog(${i})"><span class="ick ${x.on?"on":""}"></span>${x.cover?`<img class="impi" src="${x.cover}" alt="">`:""}<div class="imc"><b>${esc(x.title)}</b><small>${esc(x.app)} · ${x.eps} ${L2("ep.","ep.")}${IMPF.length>1&&x.src?" · "+esc(x.src):""}${x.dup?" · "+L2("ya existe","already in catalog"):""}${x.tropes.length?"<br>"+esc(x.tropes.join(", ")):""}</small></div></div>`).join("")
-   +`<div style="padding:16px"><button class="impg" ${n?"":"disabled"} onclick="impGo()">${L2("Añadir","Add")} ${n} ${L2("series","series")}</button></div>`;
+   +`<div style="padding:16px"><button class="impg" ${n?"":"disabled"} onclick="impGo()">${L2("Añadir","Add")} ${n} ${L2("series","series")}</button></div>`
+   +(IMP.length>30?`<div class="impfab"><button aria-label="${L2("Ir al principio","Go to top")}" onclick="impScroll(0)">↑</button><button aria-label="${L2("Ir al final","Go to end")}" onclick="impScroll(1)">↓</button></div>`:"");
   const s=$("sub"),y=s.scrollTop;if(first)subOpen(h);else{s.innerHTML=h;s.scrollTop=y}}
 function impTog(i){IMP[i].on=!IMP[i].on;impDraw()}
 function impAll(v){IMP.forEach(x=>x.on=v);impDraw()}
