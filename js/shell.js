@@ -1,4 +1,4 @@
-const SBH=()=>`<div class="sbw"><div class="sbr"><div class="sb">${svg(IC.search,20)}<input id="qi" placeholder="Busca series, apps, temas…" value="${esc(q)}" onfocus="if(!sf){sf=1;this.parentNode.nextElementSibling.style.display='';sr()}" oninput="q=this.value;this.nextElementSibling.style.display=q?'':'none';this.parentNode.nextElementSibling.style.display=(q||sf)?'':'none';sr()"><button class="sbx" aria-label="Borrar" style="display:${q?"":"none"}" onclick="q='';render();$('qi')&&$('qi').focus()">×</button></div><button class="sbc" style="display:${q||sf?"":"none"}" onclick="sCancel()">Cancelar</button></div></div>`;
+const SBH=()=>`<div class="sbw"><div class="sbr"><div class="sb">${svg(IC.search,20)}<input id="qi" placeholder="Busca series, apps, temas…" value="${esc(q)}" onfocus="skWarm();if(!sf){sf=1;this.parentNode.nextElementSibling.style.display='';sr()}" oninput="q=this.value;this.nextElementSibling.style.display=q?'':'none';this.parentNode.nextElementSibling.style.display=(q||sf)?'':'none';srDb()"><button class="sbx" aria-label="Borrar" style="display:${q?"":"none"}" onclick="q='';render();$('qi')&&$('qi').focus()">×</button></div><button class="sbc" style="display:${q||sf?"":"none"}" onclick="sCancel()">Cancelar</button></div></div>`;
 function sCancel(){q="";sf=0;const i=$("qi");if(i){i.value="";i.blur()}const c=document.querySelector(".sbc");if(c)c.classList.add("x");sr();setTimeout(()=>{if(tab==="search"&&!sf&&!q.trim()){if(c){c.style.display="none";c.classList.remove("x")}spl("")}},320)}
 function render(){
   document.documentElement.classList.toggle("dh",tab==="home");
@@ -54,6 +54,11 @@ const spl=h=>{const e=$("spl");if(e)e.innerHTML=h};let SRL=null,SRM=null;
 function sfx(){const c=document.documentElement.classList;c.toggle("insr",tab==="search"&&!(br.length&&!q.trim()));c.toggle("sfoc",tab==="search"&&!!(sf||q.trim()))}
 const srRow=i=>`<div class="srr">${poster(i)}<div class="srt"><h3 onclick="show(${i.id})">${esc(i.title)}</h3>${i.rating?`<div class="ss">${S(i.rating)}</div>`:""}<div>${i.app?`<span class="tg2 ap" role="button" tabindex="0" data-q="${esc(i.app)}" onclick="goQ(this.dataset.q)">${esc(i.app)}</span>`:""}${(i.tropes||[]).slice(0,6).map(t=>`<span class="tg2" role="button" tabindex="0" data-q="${esc(t)}" onclick="goQ(this.dataset.q)">${esc(t)}</span>`).join("")}</div></div></div>`;
 const srD=bd=>`<div class="srx"><div class="srm"><div class="srh">${L2("Mostrando coincidencias para","Showing matches for")} “${esc(q.trim())}”</div>${bd}</div><aside class="srs"><div class="srh">${L2("Mostrar resultados de","Show results for")}</div>${[["s",L2("Series","Series")],["r",L2("Reseñas","Reviews")],["l",L2("Listas","Lists")],["m",L2("Miembros","Members")]].map(([k,l])=>`<button class="${sq===k?"on":""}" onclick="sq='${k}';sr()">${l}</button>`).join("")}</aside></div>`;
+const skey=i=>{const b=i.title+i.app+(i.tropes||[]).join("");return i._sb===b?i._sk:(i._sb=b,i._sk=norm(b))};
+/* Normalising 13k titles takes a few hundred ms: do it once, in idle slices, so the first keystroke is not the one that pays for it. */
+let skW=0;const skWarm=()=>{if(skW)return;const a=catAll();if(!a.length)return;skW=1;let k=0;const step=d=>{const t=Date.now();while(k<a.length&&(d&&d.timeRemaining?d.timeRemaining()>3:Date.now()-t<8)){skey(a[k++])}if(k<a.length)(window.requestIdleCallback||(f=>setTimeout(f,30)))(step)};step()};
+setTimeout(()=>(window.requestIdleCallback||setTimeout)(skWarm),4000);
+let srT=0;const srDb=()=>{clearTimeout(srT);if(!q.trim()){sr();return}srT=setTimeout(sr,130)};
 function sr(){
   sfx();const el=$("sr");if(!el)return;
   const lh=el.dataset.lh;el.dataset.lh="";
@@ -66,8 +71,8 @@ function sr(){
     el.innerHTML=br.length?brBody():`<h3 class="sec" style="margin-top:6px">Explorar por</h3>`+BRR.map(([k,l])=>`<div class="br brt b-${k}" role="button" tabindex="0" onclick="brPush('${k}')"><svg class="bri" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${BRI[k]}</svg><em class="brl">${l}</em><small class="brh">${BRH[k]()}</small><span>›</span></div>`).join("");
   }else{
     const n=norm(q),tb=pills();
-    const sm=catAll().filter(i=>norm(i.title+i.app+(i.tropes||[]).join("")).includes(n)),D1=DSK();
-    spl(tb);const bd=(sq==="m"?`<div id="mem">${memHtml()}</div>`:sq==="r"?rvl(items.filter(i=>i.review&&norm(i.title+i.review).includes(n))):sq==="l"?lv(lists.filter(l=>norm(l.name+l.desc).includes(n)),0,"Sin resultados."):D1?(sm.length?sm.map(srRow).join(""):EMN()):grid(sm,"g3"));
+    const sm=catAll().filter(i=>skey(i).includes(n)),D1=DSK();
+    spl(tb);const bd=(sq==="m"?`<div id="mem">${memHtml()}</div>`:sq==="r"?rvl(items.filter(i=>i.review&&norm(i.title+i.review).includes(n))):sq==="l"?lv(lists.filter(l=>norm(l.name+l.desc).includes(n)),0,"Sin resultados."):D1?(sm.length?sm.slice(0,80).map(srRow).join(""):EMN()):sm.length?batchGrid(sm,cell):EMH());
     const nh=D1?srD(bd):bd;
     /* miembros: si el HTML es idéntico no se reemplaza (evita que el estado vacío vuelva a animarse = parpadeo) */
     if(sq==="m"&&lh===nh)el.dataset.lh=nh;else{el.innerHTML=nh;if(sq==="m")el.dataset.lh=nh}
