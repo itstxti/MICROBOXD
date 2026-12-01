@@ -1,9 +1,9 @@
-const V = "mbx-v133";
+const V = "mbx-v134";
 const IMG = "mbx-img";
 const IMG_MAX = 2500; // ~30 KB per thumbnail ≈ 75 MB; the old limit of 400 was smaller than one browse list, so covers kept being evicted and re-downloaded
 let puts = 0;
 const CDN = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js";
-const SHELL = ["/", "/css/app.css?b=1796062297", "/js/theme.js?b=1796062297", "/js/i18n.js?b=1796062297", "/js/core.js?b=1796062297", "/js/desktop.js?b=1796062297", "/js/shell.js?b=1796062297", "/js/filters.js?b=1796062297", "/js/settings.js?b=1796062297", "/js/detail.js?b=1796062297", "/js/log.js?b=1796062297", "/js/diary.js?b=1796062297", "/js/lists.js?b=1796062297", "/js/config.js?b=1796062297", "/js/data.js?b=1796062297", "/js/gestures.js?b=1796062297", "/js/reviews.js?b=1796062297", "/js/people.js?b=1796062297", "/js/form.js?b=1796062297", "/js/crop.js?b=1796062297", "/js/nav.js?b=1796062297", "/js/runtime.js?b=1796062297", "/js/anim-tabs.js?b=1796062297", "/js/anim-extra.js?b=1796062297", "/manifest.json", "/icons/icon-192.png", "/icons/icon-512.png"];
+const SHELL = ["/", "/css/app.css?b=1796088781", "/js/theme.js?b=1796088781", "/js/i18n.js?b=1796088781", "/js/core.js?b=1796088781", "/js/desktop.js?b=1796088781", "/js/shell.js?b=1796088781", "/js/filters.js?b=1796088781", "/js/settings.js?b=1796088781", "/js/detail.js?b=1796088781", "/js/log.js?b=1796088781", "/js/diary.js?b=1796088781", "/js/lists.js?b=1796088781", "/js/config.js?b=1796088781", "/js/data.js?b=1796088781", "/js/gestures.js?b=1796088781", "/js/reviews.js?b=1796088781", "/js/people.js?b=1796088781", "/js/form.js?b=1796088781", "/js/crop.js?b=1796088781", "/js/nav.js?b=1796088781", "/js/runtime.js?b=1796088781", "/js/anim-tabs.js?b=1796088781", "/js/anim-extra.js?b=1796088781", "/manifest.json", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(
