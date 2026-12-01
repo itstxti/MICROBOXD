@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The app auto-u
 ## [Unreleased]
 
 ### Added
+- Fourth theme normalisation pass (migration 0021, after the GoodShort import): Reborn → Rebirth, Cheating → Betrayal/Cheating, Hate/Hate-love → Love-Hate, Concealed Identity → Hidden Identity, Gay/BL → LGBTQ+, God of War → Super Warrior, Royal/Princess/Queen/Empress → Royalty/Nobility and ~25 more variants. Same mapping in `TALIAS`.
 - Third theme normalisation pass (migration 0020, reviewed one by one): ~125 rare or near-duplicate themes merged into their main theme (e.g. Avenge/Takedown → Revenge, Men/Women Coming-of-Age → Coming-of-Age, Showbiz/Superstar/Actor → Celebrity), two combined themes split in two and the meaningless "Other" removed. Same mapping in `TALIAS`.
 - Second theme normalisation pass (migration 0019): Remorse → Regret, LostAndFound → Lost Child, Sweet / Sweet Romance → Sweet Love, Contemporary Romance → Modern Romance, Urban Romance → Urban. Same mapping added to `TALIAS`.
 - Themes are normalised: variants of the same theme (LGBT+/LGBTQ+/Girl's Love, Single Mother/Single Mom, Werewolves/Werewolf, spelling variants and typos…) now map to one canonical name, both in the existing catalogue (migration 0018, 480 → 390 distinct themes, backup kept in `series_tropes_backup_0018`) and for anything added later through the series form or the importer (`TALIAS` / `tnorm` in `js/core.js`).
